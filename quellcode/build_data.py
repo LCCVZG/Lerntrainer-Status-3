@@ -1,14 +1,15 @@
 import json, sys, collections
 sys.path.insert(0, '.')
-import q_rea_aw, q_kar_neu, q_tra_pae, q_tox_pha, q_tak_manv_gef, q_cases, memos
+import q_rea_aw, q_kar_neu, q_tra_pae, q_tox_pha, q_tak_manv_gef, q_cases, memos, q_basics, q_cases2
 
 TOPICS = {
     'REA': 'Reanimation & Periarrest', 'AW': 'Atemweg & Respiration', 'KAR': 'Kardiozirkulation & EKG',
     'NEU': 'Neurologie', 'TRA': 'Trauma & Verbrennung', 'PAE': 'Pädiatrie & Geburtshilfe',
     'TOX': 'Intoxikation & Umwelt', 'PHA': 'Pharmakologie', 'TAK': 'Einsatztaktik & Recht',
     'MANV': 'MANV & Sichtung', 'GEF': 'Gefahrenlagen (CBRN, TEL)',
+    'BAS': 'Basics: Anatomie & Physiologie',
 }
-Q = q_rea_aw.Q + q_kar_neu.Q + q_tra_pae.Q + q_tox_pha.Q + q_tak_manv_gef.Q + q_cases.Q
+Q = q_basics.Q + q_rea_aw.Q + q_kar_neu.Q + q_tra_pae.Q + q_tox_pha.Q + q_tak_manv_gef.Q + q_cases.Q + q_cases2.Q
 import q_hard
 _rep = {q['id']: q for q in q_hard.HARD + q_hard.NUMS}
 assert all(k in [x['id'] for x in Q] for k in _rep), 'unknown id in q_hard'

@@ -138,4 +138,16 @@ MEMOS = [
     ['§ 323c StGB', 'Unterlassene Hilfeleistung'], ['§ 203 StGB', 'Schweigepflicht'],
     ['Nds.', 'Eintreffzeit 15 min in 95 %'],
  ], src=STVO + '; ' + NOTSANG + '; ' + BGB + '; ' + STGB),
+ dict(id='m_basics', topic='BAS', title='Basics: Normwerte & Formeln', rows=[
+    ['MAP', 'Diastole + ⅓ × (Systole − Diastole) · Norm 70–105 mmHg'],
+    ['CPP', 'MAP − ICP · Ziel ca. 60–70 mmHg · ICP normal 5–15 mmHg'],
+    ['CaO₂', '1,34 × Hb × SaO₂ + 0,003 × PaO₂ (ml/dl)'],
+    ['DO₂', 'CaO₂ × HZV × 10 · ca. 1000 ml/min'],
+    ['BGA', 'pH 7,35–7,45 · PaCO₂ 35–45 · HCO₃⁻ 22–26'],
+    ['Anionenlücke', 'Na⁺ − (Cl⁻ + HCO₃⁻) · normal 8–12'],
+    ['Winter', 'erwarteter PaCO₂ = 1,5 × HCO₃⁻ + 8 ± 2'],
+    ['Osmolalität', '2 × Na⁺ + Glukose/18 + Harnstoff/6 (mg/dl)'],
+    ['Blutvolumen', 'Erw. ≈ 70 ml/kg · Neugeborene ≈ 85 ml/kg'],
+    ['P50', '≈ 27 mmHg · Rechtsverschiebung: Azidose, CO₂, Fieber, 2,3-BPG'],
+ ], src='Schmidt/Lang/Heckmann, Physiologie des Menschen; Silbernagl/Despopoulos, Taschenatlas Physiologie'),
 ]

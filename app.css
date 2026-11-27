@@ -366,3 +366,6 @@ button{touch-action:manipulation}
 html{background:var(--navy)}
 body{background:var(--bg)}
 .pomo{position:fixed;top:calc(env(safe-area-inset-top, 0px) + 84px)}
+.ctx{font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:8px;line-height:1.35}
+.half .ctx{color:#9FB6D8;font-size:13px}
+.tag.xp{background:#0E7490;color:#fff}

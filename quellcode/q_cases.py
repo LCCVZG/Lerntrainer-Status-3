@@ -228,7 +228,7 @@ case('TRA-C2', 'TRA', 'Plötzlicher Druckanstieg nach Intubation',
          ('Einseitige Intubation links', 0, 'Dann fehlte das Atemgeräusch links.'),
          ('Hypovolämie', 0, 'Erklärt den Beatmungsdruck nicht.')],
         vit=dict(HF=132, RR='70/40', SpO2=82, etCO2=24)),
-      N('b', '—', 'Sofortmaßnahme?', [
+      N('b', 'Verdacht auf Spannungspneumothorax rechts unter Überdruckbeatmung, der Patient ist im Schock.', 'Sofortmaßnahme?', [
          ('Entlastung: Nadeldekompression oder direkt Minithorakotomie rechts', 1, 'Ohne Bildgebung.'),
          ('Erst Thorax-Ultraschall in Ruhe, dann entscheiden', 0, 'Der Patient stirbt dabei.'),
          ('PEEP erhöhen', 0, 'Verschlechtert die Lage.')]),

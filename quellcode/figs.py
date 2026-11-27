@@ -418,6 +418,41 @@ FIGS['capno_cleft'] = capno_svg('capno_cleft', lambda t: breath(t, 5, .35, 38, u
                                 note='kontrollierte Beatmung')
 FIGS['capno_hypervent'] = capno_svg('capno_hypervent', lambda t: breath(t, 2.0, .45, 21, up=.06), note='AF 30/min')
 
+# ---------- Physiology plots (Basics) ----------
+
+def xy_plot(key, curves, xlab, ylab, xmax, ymax, xt, yt, marks=None, labels=None):
+    w, h = 640, 380
+    x0, y0, x1, y1 = 64, 320, 610, 24
+    sx = (x1 - x0) / xmax; sy = (y0 - y1) / ymax
+    s = [f'<svg viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg" role="img" class="plot">',
+         f'<rect width="{w}" height="{h}" fill="var(--card)"/>']
+    for v in yt:
+        y = y0 - v * sy
+        s.append(f'<line x1="{x0}" y1="{y:.1f}" x2="{x1}" y2="{y:.1f}" stroke="var(--line)" stroke-width="1"/>')
+        s.append(f'<text x="{x0-8}" y="{y+4:.1f}" font-size="13" text-anchor="end" fill="var(--ink2)" font-family="system-ui,sans-serif">{v}</text>')
+    for v in xt:
+        x = x0 + v * sx
+        s.append(f'<text x="{x:.1f}" y="{y0+20}" font-size="13" text-anchor="middle" fill="var(--ink2)" font-family="system-ui,sans-serif">{v}</text>')
+    s.append(f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="{y0}" stroke="var(--ink)" stroke-width="1.6"/><line x1="{x0}" y1="{y0}" x2="{x0}" y2="{y1}" stroke="var(--ink)" stroke-width="1.6"/>')
+    s.append(f'<text x="{(x0+x1)/2}" y="{h-10}" font-size="14" text-anchor="middle" fill="var(--ink)" font-family="system-ui,sans-serif">{xlab}</text>')
+    s.append(f'<text transform="translate(18 {(y0+y1)/2}) rotate(-90)" font-size="14" text-anchor="middle" fill="var(--ink)" font-family="system-ui,sans-serif">{ylab}</text>')
+    for (fn, col, name, lx) in curves:
+        pts = ' '.join(f'{x0 + i/400*xmax*sx:.1f},{y0 - min(ymax, fn(i/400*xmax))*sy:.1f}' for i in range(401))
+        s.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="3"/>')
+        ly = y0 - fn(lx) * sy
+        s.append(f'<text x="{x0 + lx*sx + 8:.1f}" y="{ly - 8:.1f}" font-size="16" font-weight="800" fill="{col}" font-family="system-ui,sans-serif">{name}</text>')
+    for (mx, my, col) in (marks or []):
+        X, Y = x0 + mx * sx, y0 - my * sy
+        s.append(f'<line x1="{X:.1f}" y1="{y0}" x2="{X:.1f}" y2="{Y:.1f}" stroke="{col}" stroke-dasharray="5 4" stroke-width="1.4"/><line x1="{x0}" y1="{Y:.1f}" x2="{X:.1f}" y2="{Y:.1f}" stroke="{col}" stroke-dasharray="5 4" stroke-width="1.4"/>')
+    s.append('</svg>')
+    return ''.join(s)
+
+hill = lambda p50, n=2.7: (lambda P: 100 * P ** n / (P ** n + p50 ** n) if P > 0 else 0)
+FIGS['odc'] = xy_plot('odc', [(hill(26.7), '#1F6FE0', 'A', 18), (hill(36), '#E5322D', 'B', 46)], 'PO₂ (mmHg)', 'SO₂ (%)', 100, 100,
+                      [0, 20, 40, 60, 80, 100], [0, 25, 50, 75, 100], marks=[(26.7, 50, '#1F6FE0'), (36, 50, '#E5322D')])
+FIGS['starling'] = xy_plot('starling', [(lambda x: 95 * (1 - math.exp(-x / 7)), '#1F6FE0', 'A', 20), (lambda x: 52 * (1 - math.exp(-x / 9)), '#E5322D', 'B', 22)],
+                           'Linksventrikulärer enddiastolischer Druck (mmHg)', 'Schlagvolumen (ml)', 30, 110, [0, 5, 10, 15, 20, 25, 30], [0, 25, 50, 75, 100])
+
 if __name__ == '__main__':
     import sys
     out = sys.argv[1]

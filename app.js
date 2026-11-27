@@ -19,7 +19,7 @@ const QS = D.questions;
 const QN = QS.filter(q => q.t !== 'case');
 const CASES = QS.filter(q => q.t === 'case');
 const BYID = Object.fromEntries(QS.map(q => [q.id, q]));
-const TOPIC_COL = { REA: '#E5322D', AW: '#1F6FE0', KAR: '#C2185B', NEU: '#7C4DFF', TRA: '#D9480F', PAE: '#0F9D8A', TOX: '#5E8C1A', PHA: '#B7791F', TAK: '#455A64', MANV: '#C99700', GEF: '#FF6F00' };
+const TOPIC_COL = { REA: '#E5322D', AW: '#1F6FE0', KAR: '#C2185B', NEU: '#7C4DFF', TRA: '#D9480F', PAE: '#0F9D8A', TOX: '#5E8C1A', PHA: '#B7791F', TAK: '#455A64', MANV: '#C99700', GEF: '#FF6F00', BAS: '#0E7490' };
 const TYPE = { mtf: 'Wahr/Falsch ×5', order: 'Reihenfolge', match: 'Zuordnen', cloze: 'Lückentext', num: 'Rechnen', img: 'EKG & Bild', case: 'Einsatz' };
 const PAL = ['#1F6FE0', '#E5322D', '#0F9D8A', '#B7791F', '#7C4DFF', '#C2185B'];
 
@@ -231,6 +231,8 @@ const BADGES = [
   ['boss1', 'Erster Einsatz', 'Einen Boss-Einsatz bestanden', () => casesDone() >= 1, '#E5322D', 'siren'],
   ['boss3', 'Ohne Kratzer', 'Einen Einsatz mit allen 3 Herzen', () => Object.values(S.cases).some(c => c.best >= 3), '#E5322D', 'shield'],
   ['bossall', 'Alle Einsätze', 'Alle Boss-Einsätze bestanden', () => casesDone() >= CASES.length, '#7C4DFF', 'siren'],
+  ['expert1', 'Facharzt-Niveau', 'Einen Experten-Fall bestanden', () => CASES.some(c => (c.tags || []).includes('Experte') && S.cases[c.id] && S.cases[c.id].done), '#0E7490', 'brain'],
+  ['expertall', 'Oberarzt der Wache', 'Alle Experten-Fälle bestanden', () => CASES.filter(c => (c.tags || []).includes('Experte')).every(c => S.cases[c.id] && S.cases[c.id].done), '#13284A', 'brain'],
   ['duel1', 'Herausforderer', 'Ein Duell gespielt', () => S.duel.n >= 1, '#455A64', 'duel'],
   ['duel10', 'Wachen-Champion', '10 Duelle gespielt', () => S.duel.n >= 10, '#455A64', 'duel'],
   ['exam70', 'Bestanden', 'Prüfungssimulation ≥ 70 %', () => S.exams.some(e => e.pct >= 70), '#16A36A', 'exam'],
@@ -467,7 +469,7 @@ const every = (fn, ms) => { const id = setInterval(fn, ms); timers.push(id); ret
 let keyHandler = null;
 document.addEventListener('keydown', e => keyHandler && keyHandler(e));
 const NAV = [['home', 'Wache', 'home'], ['learn', 'Lernen', 'learn'], ['cases', 'Einsätze', 'cases'], ['duelSetup', 'Duell', 'duel'], ['profile', 'Profil', 'profile']];
-const NAVMAP = { session: 'learn', exam: 'learn', memos: 'learn', caseRun: 'cases', blitz: 'home', sprint: 'home' };
+const NAVMAP = { session: 'learn', exam: 'learn', memos: 'learn', basics: 'learn', caseRun: 'cases', blitz: 'home', sprint: 'home' };
 let current = 'home';
 function go(v, arg) {
   timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; keyHandler = null;
@@ -519,6 +521,8 @@ VIEWS.home = () => {
     ${tile('cases', 'siren', 'Boss-Einsätze', `${casesDone()}/${CASES.length} bestanden`, 6, 1)}
     ${tile('duelSetup', 'duel', 'Duell', 'NA vs. NotSan', 7, 1)}
     ${tile('memos', 'memo', 'Merkkarten', `${D.memos.length} Karten`, 8)}
+    ${tile('basics', 'brain', 'Basics', 'Anatomie & Physiologie', 9)}
+    ${tile('cases', 'shield', 'Experten-Fälle', `${CASES.filter(c => (c.tags || []).includes('Experte')).length} Fälle · EDAIC-Niveau`, 0, 1).replace('data-goto="cases"', 'data-goto="cases" data-arg="x"')}
   </section>`;
 };
 function tile(go, ic, t, s, n, hot) { return `<button class="tile ${hot ? 'hot' : ''}" data-goto="${go}"><span class="no">${n}</span>${IC[ic].replace('<svg', `<svg style="color:${hot ? 'var(--red)' : 'var(--blue)'}"`)}<span><b>${t}</b><small>${s}</small></span></button>`; }
@@ -575,6 +579,7 @@ function nextQ() {
   mountQuestion(host, q, { mode: 'learn', headExtra: p ? `<span class="tag">${p.n}× · best ${Math.round(p.best * 100)} %</span>` : '<span class="tag" style="background:var(--yellow);color:#1a1a1a">neu</span>', onNext: () => { nextQ(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 }
 
+VIEWS.basics = () => { const L = S.settings.learn; L.topics = ['BAS']; L.types = []; L.status = 'all'; L.lvl = 1; save(); go('learn'); };
 /* ----- Session ----- */
 let sess = null;
 VIEWS.session = (arg) => {
@@ -688,10 +693,15 @@ VIEWS.memos = () => {
 };
 
 /* ----- Cases (Boss-Einsätze) ----- */
-VIEWS.cases = () => {
+const isX = c => (c.tags || []).includes('Experte');
+VIEWS.cases = (arg) => {
   view.onclick = null;
-  view.innerHTML = `<h2>Boss-Einsätze</h2><p class="muted small" style="margin:6px 0 14px">Verzweigte Fälle mit 3 Leben. Falsche Entscheidungen kosten ein Herz und verschlechtern den Patienten. Pro Einsatz je ein Joker: 50:50 und Hintergrunddienst.</p>
-  ${CASES.map(c => { const r = S.cases[c.id]; const st = r ? r.best : 0; return `<button class="casecard" data-goto="caseRun" data-arg="${c.id}"><span class="ic" style="background:${TOPIC_COL[c.topic]}">${c.topic}</span><span style="flex:1"><b>${esc(c.title)}</b><br><span class="small muted">${esc(D.topics[c.topic])} · ${c.nodes.filter(n => !n.end).length} Entscheidungen</span></span><span class="stars">${[1, 2, 3].map(k => `<span class="${k <= st ? '' : 'off'}">★</span>`).join('')}</span></button>`; }).join('')}`;
+  if (arg === 'x' || arg === 'std' || arg === 'all') S.settings.caseF = arg;
+  const f = S.settings.caseF || 'all';
+  const list = CASES.filter(c => f === 'all' || (f === 'x') === isX(c));
+  view.innerHTML = `<h2>Boss-Einsätze</h2><p class="muted small" style="margin:6px 0 10px">Verzweigte Fälle mit 3 Leben. Falsche Entscheidungen kosten ein Herz und verschlechtern den Patienten. Pro Einsatz je ein Joker: 50:50 und Hintergrunddienst. Experten-Fälle verlangen Rechnen und Pathophysiologie auf EDAIC-Niveau.</p>
+  <div class="chips" style="margin-bottom:12px">${[['all', `Alle (${CASES.length})`], ['std', `Standard (${CASES.filter(c => !isX(c)).length})`], ['x', `Experte (${CASES.filter(isX).length})`]].map(([k, l]) => `<button class="chip" data-goto="cases" data-arg="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
+  ${list.map(c => { const r = S.cases[c.id]; const st = r ? r.best : 0; return `<button class="casecard" data-goto="caseRun" data-arg="${c.id}"><span class="ic" style="background:${TOPIC_COL[c.topic]}">${c.topic}</span><span style="flex:1"><b>${esc(c.title.replace(/^Experte: /, ''))}</b>${isX(c) ? ' <span class="tag xp">EXPERTE</span>' : ''}<br><span class="small muted">${esc(D.topics[c.topic])} · ${c.nodes.filter(n => !n.end).length} Entscheidungen</span></span><span class="stars">${[1, 2, 3].map(k => `<span class="${k <= st ? '' : 'off'}">★</span>`).join('')}</span></button>`; }).join('')}`;
 };
 function rhythmSVG(rhy) {
   const r = String(rhy || ''); let d = 'M0 12';
@@ -766,7 +776,7 @@ function worsen() {
 }
 
 /* ----- Blitzrunde ----- */
-const STMTS = []; QN.filter(q => q.t === 'mtf').forEach(q => q.items.forEach(it => STMTS.push({ t: it[0], v: it[1], why: it[2], q: q.id, topic: q.topic })));
+const STMTS = []; QN.filter(q => q.t === 'mtf').forEach(q => q.items.forEach(it => STMTS.push({ t: it[0], v: it[1], why: it[2], q: q.id, topic: q.topic, s: q.stem })));
 VIEWS.blitz = () => {
   view.onclick = null;
   view.innerHTML = `<h2>Blitzrunde</h2><div class="card"><p>60 Sekunden, ${STMTS.length} Aussagen im Pool: <b>Wahr oder falsch?</b> Jede 5er-Serie erhöht den Multiplikator (bis ×3). Wischen (rechts = wahr, links = falsch), Tasten ←/→ oder Buttons.</p>
@@ -778,7 +788,7 @@ function runBlitz() {
   SND.siren();
   view.innerHTML = `<div class="arena"><div class="score"><span class="big" id="bS">0</span><span class="combo" id="bC"></span><span id="bT">60 s</span></div><div class="timer"><i id="bBar" style="width:100%"></i></div>
    <div class="card stmt" id="bQ"></div><div class="bigbtns"><button class="bf" data-a="0">FALSCH</button><button class="bw" data-a="1">WAHR</button></div><p class="center small muted">Wischen: ← falsch · wahr →</p></div>`;
-  const showQ = () => { $('#bQ').textContent = pool[k % pool.length].t; };
+  const showQ = () => { const s = pool[k % pool.length]; $('#bQ').innerHTML = `<div><div class="ctx">${esc(s.s)}</div><div>${esc(s.t)}</div></div>`; };
   const answer = v => {
     if (locked) return; const s = pool[k % pool.length]; n++; const el = $('#bQ');
     if (v === s.v) { combo++; right++; const mult = Math.min(3, 1 + Math.floor(combo / 5)); score += mult; SND.ok(); el.className = 'card stmt ok'; if (combo % 5 === 0) { toast(`Combo ×${Math.min(3, 1 + combo / 5)}`, IC.bolt); } }
@@ -798,7 +808,7 @@ function runBlitz() {
       const xp = score * 2; for (let i = 0; i < Math.floor(right / 2); i++) countAnswer(true); addXP(xp); emit('blitz', { score });
       if (rec) { fx('rain', 220); SND.lvl(); }
       view.innerHTML = `<div class="card center"><div class="eyebrow">Blitzrunde beendet</div><div style="font-size:60px;font-weight:900">${score}</div><p>${right}/${n} richtig · +${xp} XP ${rec ? '· <b style="color:var(--yellow)">Neuer Rekord!</b>' : ''}</p><div class="actions"><button class="btn pri grow" id="bAgain">Nochmal</button><button class="btn grow" data-goto="home">Zur Wache</button></div></div>
-      ${wrong.length ? `<div class="card"><div class="eyebrow" style="margin-bottom:8px">Daneben – zum Nachlesen</div>${wrong.map(s => `<div class="it wrong" style="margin-bottom:8px"><div class="tx">${esc(s.t)}<div class="sol" style="color:${s.v ? 'var(--ok)' : 'var(--bad)'}">${s.v ? 'WAHR' : 'FALSCH'}</div><div class="why">${esc(s.why)} <span class="tag">${s.q}</span></div></div></div>`).join('')}</div>` : ''}`;
+      ${wrong.length ? `<div class="card"><div class="eyebrow" style="margin-bottom:8px">Daneben – zum Nachlesen</div>${wrong.map(s => `<div class="it wrong" style="margin-bottom:8px"><div class="tx"><div class="ctx">${esc(s.s)}</div>${esc(s.t)}<div class="sol" style="color:${s.v ? 'var(--ok)' : 'var(--bad)'}">${s.v ? 'WAHR' : 'FALSCH'}</div><div class="why">${esc(s.why)} <span class="tag">${s.q}</span></div></div></div>`).join('')}</div>` : ''}`;
       $('#bAgain').onclick = runBlitz;
     }
   }, 100);
@@ -926,7 +936,7 @@ function startDuel(C) {
   const rounds = []; let si = 0, ni = 0;
   for (let r = 0; r < C.rounds; r++) {
     if (C.num && nq.length && (r % 4 === 3) && ni < nq.length) { const q = nq[ni++]; const ch = numChoices(q); rounds.push({ kind: 'num', t: q.stem, ch, sol: ch.find(c => c.ok).l, why: q.expl }); }
-    else { const s = st[si++ % st.length]; rounds.push({ kind: 'tf', t: s.t, v: s.v, sol: s.v ? 'WAHR' : 'FALSCH', why: s.why }); }
+    else { const s = st[si++ % st.length]; rounds.push({ kind: 'tf', t: s.t, ctx: s.s, v: s.v, sol: s.v ? 'WAHR' : 'FALSCH', why: s.why }); }
   }
   const D2 = $('#duel'); const names = S.duel.names; let sc = [0, 0], ri = -1, lock = true, tStart = 0;
   D2.classList.add('on'); document.body.style.overflow = 'hidden';
@@ -943,7 +953,7 @@ function startDuel(C) {
     ri++; $('#h1').classList.remove('win', 'lose'); $('#h2').classList.remove('win', 'lose');
     if (ri >= rounds.length) return end();
     const r = rounds[ri]; $('#dRound').textContent = `${ri + 1}/${rounds.length}`;
-    setN('Bereit …'); setQ(esc(r.t)); $('#a1').innerHTML = btns(r); $('#a2').innerHTML = btns(r); lock = true;
+    setN('Bereit …'); setQ(r.ctx ? `<div><div class="ctx">${esc(r.ctx)}</div><div>${esc(r.t)}</div></div>` : esc(r.t)); $('#a1').innerHTML = btns(r); $('#a2').innerHTML = btns(r); lock = true;
     $$('#duel .ans button').forEach(b => b.disabled = true);
     later(() => { lock = false; setN(''); $$('#duel .ans button').forEach(b => b.disabled = false); tStart = Date.now(); SND.tick(); }, 900);
     clearInterval(tick); tick = every(() => {
